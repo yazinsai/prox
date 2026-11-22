@@ -253,7 +253,7 @@ describe('provider status', () => {
 });
 
 describe('top models', () => {
-  test('ranks used models, ignores unattributed rows, and shares against every request', () => {
+  test('ranks used models and ignores unattributed rows', () => {
     const rows = topModels(
       summary({
         total: 10,
@@ -267,9 +267,9 @@ describe('top models', () => {
       }),
       [{ id: 'a', label: 'Model A', lastUsedProvider: null, routes: [route({})] }]
     );
-    expect(rows.map((row) => [row.id, row.label, row.share])).toEqual([
-      ['a', 'Model A', 40],
-      ['b', 'b', 20],
+    expect(rows.map((row) => [row.id, row.label, row.total])).toEqual([
+      ['a', 'Model A', 4],
+      ['b', 'b', 2],
     ]);
     expect(rows[0].routes).toHaveLength(1);
     expect(rows[1].routes).toEqual([]);

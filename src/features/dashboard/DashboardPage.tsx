@@ -7,6 +7,8 @@ import { apiClient } from '@/services/api/client';
 import type { DashboardModel, DashboardWindow } from '@/services/api/dashboard';
 import { useDashboardData } from './hooks/useDashboardData';
 import { useRequestArchive } from './hooks/useRequestArchive';
+import { useQuotaSources } from './hooks/useQuotaSources';
+import { useNow } from '@/hooks/useNow';
 import { baselinePerMinute, summarizeActivity, summarizeProviders } from './insights';
 import { NowCard } from './components/NowCard';
 import { TopModels } from './components/TopModels';
@@ -38,9 +40,12 @@ function DashboardContent() {
   const archive = useRequestArchive();
   const refreshData = data.refresh;
   const refreshArchive = archive.refresh;
+  const quota = useQuotaSources();
+  const refreshQuota = quota.refresh;
+  const now = useNow();
   const refresh = useCallback(async () => {
-    await Promise.allSettled([refreshData(), refreshArchive()]);
-  }, [refreshData, refreshArchive]);
+    await Promise.allSettled([refreshData(), refreshArchive(), refreshQuota()]);
+  }, [refreshData, refreshArchive, refreshQuota]);
   useHeaderRefresh(refresh, connected);
 
   const models = data.routes?.models ?? EMPTY_MODELS;
@@ -98,6 +103,8 @@ function DashboardContent() {
           trafficState={data.trafficState}
           routesObservedAt={data.routes?.observedAt ?? null}
           routesReceivedAt={data.routesReceivedAt}
+          quota={quota.sources}
+          now={now}
         />
         <Providers
           providers={providers}

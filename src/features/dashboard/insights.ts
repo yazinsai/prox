@@ -179,8 +179,6 @@ export interface ModelUsage {
   label: string;
   total: number;
   failed: number;
-  /** Percentage of every request in the window, including unattributed ones. */
-  share: number;
   routes: ProviderRoute[];
 }
 
@@ -190,14 +188,12 @@ export function topModels(
   limit = 5
 ): ModelUsage[] {
   if (!summary) return [];
-  // Unattributed rows (no model ID) still count toward the share denominator.
   const rows = summary.byModel.filter((row) => row.id && row.total > 0);
   return rankRequestBreakdown(rows, limit).map((row) => ({
     id: row.id,
     label: modelLabel(row.id, models),
     total: row.total,
     failed: row.failed,
-    share: summary.total > 0 ? (row.total / summary.total) * 100 : 0,
     routes: collapseRoutes(models.find((model) => model.id === row.id)?.routes ?? []),
   }));
 }

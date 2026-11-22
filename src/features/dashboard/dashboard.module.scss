@@ -508,15 +508,19 @@ a.throttle:hover {
   }
 }
 
-.modelShare {
-  width: 36px;
-  color: var(--text-tertiary);
+.modelQuota {
+  min-width: 56px;
+  color: var(--text-secondary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
+  &[data-unknown] {
+    color: var(--text-quaternary);
+  }
 }
 
-.shareTrack {
+.quotaTrack {
   display: block;
   height: 4px;
   margin: 8px 0 10px;
@@ -529,6 +533,15 @@ a.throttle:hover {
     border-radius: inherit;
     background: color-mix(in srgb, var(--text-primary) 55%, transparent);
     transition: width 400ms var(--ease-out-strong);
+  }
+  &[data-level='high'] > span {
+    background: var(--viz-success);
+  }
+  &[data-level='medium'] > span {
+    background: var(--quota-medium-color);
+  }
+  &[data-level='low'] > span {
+    background: var(--viz-failure);
   }
 }
 

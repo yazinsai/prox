@@ -8,8 +8,12 @@ import type {
   DashboardWindow,
 } from '@/services/api/dashboard';
 import { collapseRoutes, topModels } from '../insights';
-import { formatPercent } from '../format';
+import { modelQuota, quotaPending, type ModelQuota, type QuotaSource } from '../modelQuota';
 import { RouteChips, RouteLegend } from './RouteChips';
+import {
+  QUOTA_PROGRESS_HIGH_THRESHOLD,
+  QUOTA_PROGRESS_MEDIUM_THRESHOLD,
+} from '@/features/quota/components/QuotaMeter';
 import styles from '../dashboard.module.scss';
 
 const WINDOWS: DashboardWindow[] = ['1h', '8h', '24h'];
@@ -23,7 +27,17 @@ interface Props {
   trafficState: DashboardLoadState;
   routesObservedAt: string | null;
   routesReceivedAt: number | null;
+  /** Cached quota per credential; rows show what is left on their serving provider. */
+  quota: readonly QuotaSource[] | null;
+  now: number;
 }
+
+const quotaLevel = (remaining: number) =>
+  remaining >= QUOTA_PROGRESS_HIGH_THRESHOLD
+    ? 'high'
+    : remaining >= QUOTA_PROGRESS_MEDIUM_THRESHOLD
+      ? 'medium'
+      : 'low';
 
 export function TopModels({
   summary,
@@ -33,11 +47,30 @@ export function TopModels({
   trafficState,
   routesObservedAt,
   routesReceivedAt,
+  quota,
+  now,
 }: Props) {
   const { t, i18n } = useTranslation();
   const [browsing, setBrowsing] = useState(false);
-  const rows = useMemo(() => topModels(summary, models, LIMIT), [summary, models]);
-  const lead = rows[0]?.total ?? 0;
+  const rows = useMemo(
+    () =>
+      topModels(summary, models, LIMIT).map((row) => ({
+        ...row,
+        quota: modelQuota(row, row.routes, quota ?? [], now),
+        pending: quotaPending(row.routes, quota),
+      })),
+    [summary, models, quota, now]
+  );
+  const quotaHint = (value: ModelQuota | null, pending: boolean, provider: string | undefined) => {
+    if (!value && pending) return t('dashboard_live.quota_loading');
+    if (!value) return t('dashboard_live.quota_unknown', { provider: provider ?? '—' });
+    const scope = value.limit
+      ? value.limit.labelKey
+        ? t(value.limit.labelKey)
+        : value.limit.label
+      : t('dashboard_live.quota_accounts', { count: value.accounts });
+    return `${value.providerLabel} · ${scope}`;
+  };
 
   return (
     <section className={styles.card} aria-labelledby="dashboard-models-title">
@@ -71,12 +104,22 @@ export function TopModels({
                   </span>
                 ) : null}
                 <span className={styles.modelCount}>{row.total.toLocaleString(i18n.language)}</span>
-                <span className={styles.modelShare}>
-                  {formatPercent(row.share, i18n.language)}%
+                <span
+                  className={styles.modelQuota}
+                  title={quotaHint(row.quota, row.pending, row.routes[0]?.label)}
+                  data-unknown={!row.quota || undefined}
+                >
+                  {row.quota
+                    ? t('dashboard_live.quota_left', { percent: Math.floor(row.quota.remaining) })
+                    : '—'}
                 </span>
               </div>
-              <span className={styles.shareTrack} aria-hidden="true">
-                <span style={{ width: `${lead ? (row.total / lead) * 100 : 0}%` }} />
+              <span
+                className={styles.quotaTrack}
+                data-level={row.quota ? quotaLevel(row.quota.remaining) : undefined}
+                aria-hidden="true"
+              >
+                <span style={{ width: `${row.quota?.remaining ?? 0}%` }} />
               </span>
               <RouteChips
                 routes={row.routes}

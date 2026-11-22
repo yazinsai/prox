@@ -269,21 +269,45 @@ describe('dashboard cards', () => {
     expect(markup).not.toContain('Nothing throttled');
   });
 
-  test('top models show usage share and who serves each model', () => {
+  test('top models show remaining quota and who serves each model', () => {
+    const props = {
+      summary: hour,
+      models,
+      window: '1h' as const,
+      onWindow: () => {},
+      trafficState: 'ready' as const,
+      routesObservedAt: observedAt,
+      routesReceivedAt: null,
+      now: Date.parse(observedAt),
+    };
     const markup = render(
       createElement(TopModels, {
-        summary: hour,
-        models,
-        window: '1h',
-        onWindow: () => {},
-        trafficState: 'ready',
-        routesObservedAt: observedAt,
-        routesReceivedAt: null,
+        ...props,
+        quota: [
+          {
+            provider: 'claude-oauth',
+            type: 'claude',
+            quota: {
+              status: 'success',
+              windows: [
+                { id: 'seven-day', label: '7-day limit', usedPercent: 47, resetAtMs: null },
+              ],
+            } as never,
+          },
+        ],
       })
     );
     expect(markup).toContain('Claude Opus 5.5');
     expect(markup).toContain('335');
-    expect(markup).toContain('55%');
+    expect(markup).toContain('53% left');
+    expect(markup).toContain('title="Claude OAuth · 7-day limit"');
+    expect(markup).toContain('data-level="medium"');
+    expect(markup).not.toContain('55%');
+    const unknown = render(createElement(TopModels, { ...props, quota: [] }));
+    expect(unknown).toContain('No quota reported by Claude OAuth');
+    expect(unknown).not.toContain('data-level=');
+    const loading = render(createElement(TopModels, { ...props, quota: null }));
+    expect(loading).toContain('Loading quota…');
     expect(markup).toContain('3 failed');
     expect(markup).toContain('data-state="serving"');
     expect(markup).toContain('data-state="cooling"');
